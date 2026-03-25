@@ -1,0 +1,249 @@
+---
+title: "Building Snort 3"
+description: "Complete reference for building Snort 3 from source — dependencies, build methods, cmake options, and platform-specific tips."
+---
+
+This page covers everything you need to build Snort 3 from source on Linux and macOS.
+
+## Dependencies
+
+### Required
+
+| Dependency | Source | Purpose |
+|---|---|---|
+| C++17 compiler (g++ >= 7) | System | Compilation |
+| CMake | System | Build system |
+| [DAQ](https://github.com/snort3/libdaq) | GitHub | Packet I/O abstraction |
+| [dnet](https://github.com/dugsong/libdnet.git) | GitHub | Network utility functions |
+| [hwloc](https://www.open-mpi.org/projects/hwloc/) | open-mpi.org | CPU affinity management |
+| [LuaJIT](http://luajit.org) | luajit.org | Configuration and scripting |
+| [OpenSSL](https://www.openssl.org/source/) | openssl.org | SHA/MD5 signatures, protected_content rule option, SSL detection |
+| [pcap](http://www.tcpdump.org) | tcpdump.org | Packet capture and tcpdump-style logging |
+| [PCRE2](http://www.pcre.org) | pcre.org | Regular expression pattern matching |
+| [pkgconfig](https://www.freedesktop.org/wiki/Software/pkg-config/) | freedesktop.org | Locates build dependencies |
+| [zlib](http://www.zlib.net) >= 1.2.8 | zlib.net | Decompression |
+
+### Optional
+
+| Dependency | Source | Purpose |
+|---|---|---|
+| [hyperscan](https://github.com/01org/hyperscan) >= 4.4.0 | GitHub | High-performance regex via `regex` and `sd_pattern` rule options and Hyperscan search engine |
+| [cpputest](http://cpputest.github.io) | cpputest.github.io | Additional unit tests (`make check`) |
+| [libml](https://github.com/snort3/libml) | GitHub | Snort ML — neural network-based exploit detection |
+| [libunwind](https://www.nongnu.org/libunwind/) | nongnu.org | Readable backtraces on fatal signals |
+| [lzma](http://tukaani.org/xz/) >= 5.1.2 | tukaani.org | Decompression of SWF and PDF files |
+| [safec](https://github.com/rurban/safeclib/) >= 3.5 | GitHub | Runtime bounds checks on legacy C-library calls |
+| [iconv](https://ftp.gnu.org/pub/gnu/libiconv/) | gnu.org | UTF16-LE to UTF8 filename conversion (usually in glibc) |
+| uuid (uuid-dev) | System | Unique identifiers |
+| [asciidoc](http://www.methods.co.nz/asciidoc/) | asciidoc.org | Build the HTML manual |
+| [dblatex](http://dblatex.sourceforge.net) | sourceforge.net | Build the PDF manual (requires asciidoc) |
+| [w3m](http://sourceforge.net/projects/w3m/) | sourceforge.net | Build the plain text manual |
+| [source-highlight](http://www.gnu.org/software/src-highlite/) | gnu.org | Generate the developer guide |
+
+<Note>
+  Hyperscan is large. Follow the [Hyperscan build instructions](https://github.com/01org/hyperscan) and build it as a shared library before enabling it in Snort.
+</Note>
+
+## Setting Up
+
+Before building, set your install prefix and create the directory:
+
+```bash
+export my_path=/path/to/snorty
+mkdir -p $my_path
+```
+
+If DAQ was installed to a custom (non-system) path, export `PKG_CONFIG_PATH` so cmake can find it:
+
+```bash
+export PKG_CONFIG_PATH=/libdaq/install/path/lib/pkgconfig:$PKG_CONFIG_PATH
+```
+
+## Build Methods
+
+<Tabs>
+  <Tab title="configure_cmake.sh (Recommended)">
+    The `configure_cmake.sh` script is the simplest approach. It automatically creates and populates a `build/` subdirectory.
+
+    ```bash
+    ./configure_cmake.sh --prefix=$my_path
+    cd build
+    make -j $(nproc)
+    make install
+    ln -s $my_path/conf $my_path/etc
+    ```
+
+    **Verify the build:**
+
+    ```bash
+    $my_path/bin/snort -V
+    ```
+
+    If `src/snort -V` succeeds, the build is complete.
+
+    **Passing cmake options via configure_cmake.sh:**
+
+    You can pass cmake-style arguments directly:
+
+    ```bash
+    ./configure_cmake.sh --prefix=$my_path --enable-unit-tests
+    ```
+  </Tab>
+
+  <Tab title="ccmake (Interactive)">
+    Use `ccmake` directly to configure from an arbitrary build directory. This is useful for fine-grained control over every cmake option through a terminal UI.
+
+    ```bash
+    mkdir build && cd build
+    ccmake -G "Unix Makefiles" /path/to/snort3/tree
+    make -j $(nproc)
+    make install
+    ```
+
+    You can also target Eclipse CDT:
+
+    ```bash
+    ccmake -G "Eclipse CDT4 - Unix Makefiles" /path/to/snort3/tree
+    # Then in Eclipse: File > Import > Existing Eclipse Project
+    ```
+  </Tab>
+
+  <Tab title="Xcode (macOS)">
+    Snort 3 supports Xcode project generation on macOS via cmake generators.
+
+    **Option 1 — via configure_cmake.sh:**
+
+    ```bash
+    ./configure_cmake.sh --generator=Xcode --prefix=$my_path
+    ```
+
+    **Option 2 — via ccmake:**
+
+    ```bash
+    ccmake -G Xcode /path/to/snort3/tree
+    open snort.xcodeproj
+    ```
+
+    <Note>
+      To build with g++ on macOS where clang is the default compiler, set the `CXX` environment variable before running cmake:
+      ```bash
+      export CXX=g++
+      ./configure_cmake.sh --prefix=$my_path
+      ```
+    </Note>
+  </Tab>
+</Tabs>
+
+## cmake Options
+
+The following cmake options can be passed to `configure_cmake.sh` or directly to `cmake`/`ccmake`:
+
+| Option | Description |
+|---|---|
+| `--prefix=<path>` | Set the installation prefix |
+| `--enable-shell` | Enable the local and remote command line shell |
+| `--enable-unit-tests` | Configure unit tests; run with `snort --catch-test [tags]\|all` |
+| `--enable-benchmark-tests` | Configure benchmark tests; run with `snort --catch-test [tags]\|all` or as a separate executable |
+| `--generator=<gen>` | Specify a cmake project generator (e.g. `Xcode`, `Eclipse CDT4 - Unix Makefiles`) |
+
+<Note>
+  Benchmark tests run best on a non-debug build with optimizations enabled. Avoid debug builds when measuring performance.
+</Note>
+
+**Example — build with unit tests enabled:**
+
+```bash
+./configure_cmake.sh --prefix=$my_path --enable-unit-tests
+cd build
+make -j $(nproc) install
+
+# Run all unit tests
+$my_path/bin/snort --catch-test all
+```
+
+**Adding plugins at runtime:**
+
+Built-in and dynamic plugins are functionally equivalent. Load external plugin libraries at startup:
+
+```bash
+$my_path/bin/snort --plugin-path /path/to/install/lib -c snort.lua
+```
+
+## Verifying the Build
+
+After installation, confirm the binary works:
+
+```bash
+$my_path/bin/snort -V
+```
+
+Verify a configuration file loads without errors:
+
+```bash
+$my_path/bin/snort -c $my_path/etc/snort/snort.lua
+$my_path/bin/snort -c $my_path/etc/snort/snort.lua -R $my_path/etc/snort/sample.rules
+```
+
+List available plugins to confirm modules compiled in:
+
+```bash
+$my_path/bin/snort --list-plugins
+```
+
+## Common Build Issues
+
+<AccordionGroup>
+  <Accordion title="Hyperscan: dyld library not loaded on macOS">
+    If you build with Hyperscan on macOS and see the following error when running `src/snort`:
+
+    ```
+    dyld: Library not loaded: @rpath/libhs.4.0.dylib
+    ```
+
+    **Workaround 1** — export `DYLD_LIBRARY_PATH` with the path to `libhs`:
+
+    ```bash
+    export DYLD_LIBRARY_PATH=/path/to/hyperscan/lib:$DYLD_LIBRARY_PATH
+    ```
+
+    **Workaround 2** — fix the rpath in the binary directly:
+
+    ```bash
+    install_name_tool -change @rpath/libhs.4.0.dylib \
+        /path-to/libhs.4.0.dylib src/snort
+    ```
+  </Accordion>
+
+  <Accordion title="tcmalloc crash on Ubuntu 17.04 / 18.04">
+    Snort built with tcmalloc support (`--enable-tcmalloc`) crashes immediately on Ubuntu 17.04 and 18.04 due to a bug in gperftools 2.5 provided by those distributions.
+
+    **Workaround** — uninstall the distribution's gperftools and install gperftools 2.7 before building Snort:
+
+    ```bash
+    sudo apt-get remove google-perftools libgoogle-perftools-dev
+    # Download and build gperftools 2.7 from source
+    # https://github.com/gperftools/gperftools/releases
+    ```
+  </Accordion>
+
+  <Accordion title="DAQ not found by cmake">
+    If cmake cannot find LibDAQ, it means the library is not in a standard system path.
+
+    Set `PKG_CONFIG_PATH` to point to the DAQ pkgconfig directory before running cmake:
+
+    ```bash
+    export PKG_CONFIG_PATH=/libdaq/install/path/lib/pkgconfig:$PKG_CONFIG_PATH
+    ./configure_cmake.sh --prefix=$my_path
+    ```
+  </Accordion>
+
+  <Accordion title="dump DAQ fails with multiple threads">
+    The dump DAQ does not work correctly with multiple packet threads.
+
+    **Workaround** — disable dump output when using multiple threads:
+
+    ```bash
+    snort -c snort.lua --daq dump --daq-var output=none --max-packet-threads 4 -r capture.pcap
+    ```
+  </Accordion>
+</AccordionGroup>

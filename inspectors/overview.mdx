@@ -1,0 +1,166 @@
+---
+title: "Inspector Overview"
+description: "How Snort 3 inspectors work, the inspector type system, event-driven pub/sub architecture, and a guide to the available service inspectors."
+---
+
+Inspectors are the Snort 3 equivalent of Snort 2 preprocessors. They normalize traffic, track state, and publish inspection events so that other components — including the detection engine — can consume data only when needed.
+
+Unlike the flat preprocessor list in Snort 2, Snort 3 organizes inspectors into typed roles. Each type runs at a specific point in the packet-processing pipeline.
+
+## Inspector types
+
+Snort 3 uses a typed inspector model instead of a generalized list. Each type runs at a defined point in the processing flow.
+
+| Type | When it runs | Examples |
+|------|-------------|----------|
+| `IT_PACKET` | Raw packets only, before any stream processing | `normalizer` |
+| `IT_NETWORK` | Packets on flows without a detected service | `arp_spoof`, `back_orifice` |
+| `IT_STREAM` | Flow tracking, IP defragmentation, TCP reassembly | `stream`, `stream_tcp`, `stream_ip` |
+| `IT_FIRST` | First packet of a new flow | Initial classification steps |
+| `IT_WIZARD` | Determines which service inspector handles the flow | `wizard` |
+| `IT_SERVICE` | Analyzing application-layer PDUs | `http_inspect`, `ftp_server`, `smtp`, `dce_smb` |
+| `IT_CONTROL` | All packets, before detection | Firewall-style checks |
+| `IT_PASSIVE` | Configuration-only / inspection events, no packet modification | `binder`, `data_log` |
+| `IT_PROBE` | After detection completes | `perf_monitor`, `port_scan` |
+
+The basic processing flow illustrates where inspectors fit:
+
+```text
+(pkt) -> [decode] -> [stream] -> [service] -> [detect] -> [log] -> (verdict)
+                 ----------------------------------------
+                      [appid]   [firewall]   [other]
+```
+
+## Event-driven pub/sub architecture
+
+Snort 3 replaces Snort 2's callback approach with a publish/subscribe (observer) pattern for inspection events. Instead of one inspector calling another directly, an inspector publishes *access* to its data. Any subscriber can then read the raw or normalized version of that data on demand.
+
+<Info>
+Normalization is done only on first access. Subsequent accesses reuse the already-normalized result. This is called just-in-time (JIT) processing — Snort works smarter by never normalizing data that nothing will read.
+</Info>
+
+This decoupling means:
+
+- A new feature can subscribe to existing HTTP or SSL events without modifying those inspectors.
+- AppID subscribes to HTTP, SSL, SIP, and DCE/RPC inspection events to identify applications.
+- There is no wasted normalization work when downstream consumers don't need the data.
+
+### JIT buffer stuffers
+
+Buffers such as `http_uri`, `http_header`, and `file_data` are not materialized until a rule actually needs to evaluate them. These lazy evaluations are called *JIT buffer stuffers*. A rule that doesn't include `http_uri` will never trigger URI normalization for that packet.
+
+## Example: data_log passive inspector
+
+`data_log` is a passive inspector (`IT_PASSIVE`) that demonstrates the pub/sub model. It subscribes to an inspection event and logs the value whenever the event fires. No packet modification occurs.
+
+To enable a simple URI logger, add this to `snort.lua`:
+
+```lua
+data_log = { key = 'http_raw_uri' }
+```
+
+When `http_inspect` processes an HTTP request, it publishes access to `http_raw_uri`. `data_log` receives that event and logs the raw URI without any other side effects.
+
+## Configuring inspectors
+
+All inspectors are configured as Lua tables with the same name as the module. The minimum configuration is an empty table to accept all defaults:
+
+```lua
+http_inspect = { }
+smtp = { }
+appid = { }
+```
+
+The `binder` inspector (passive type) maps traffic to specific inspectors based on protocol, port, or detected service:
+
+```lua
+binder =
+{
+    {
+        when = { proto = 'tcp', ports = '80 8080 8000' },
+        use  = { type = 'http_inspect' },
+    },
+    {
+        when = { proto = 'tcp', ports = '25 465 587' },
+        use  = { type = 'smtp' },
+    },
+    { use = { type = 'wizard' } },
+}
+```
+
+The `wizard` inspector (`IT_WIZARD`) provides port-independent service identification by peeking at the first bytes of a new flow and matching them against text spells, binary hexes, or C++ state-machine curses.
+
+## Available service inspectors
+
+<CardGroup cols={2}>
+  <Card title="HTTP / HTTP2" icon="globe" href="/inspectors/http">
+    Full HTTP/1.x and HTTP/2 inspection with PDU-based normalization, URI analysis, header parsing, and JavaScript normalization.
+  </Card>
+  <Card title="FTP / Telnet" icon="terminal">
+    FTP command and response parsing, data channel tracking, buffer overflow detection, and Telnet command normalization.
+  </Card>
+  <Card title="SMTP" icon="envelope">
+    SMTP command inspection, MIME attachment extraction, sender/recipient logging, and TLS-encrypted traffic handling.
+  </Card>
+  <Card title="IMAP / POP" icon="inbox">
+    IMAP4 and POP3 command inspection with MIME decoding (Base64, QP, UU) for email attachment analysis.
+  </Card>
+  <Card title="DCE/RPC" icon="server">
+    SMB desegmentation and DCE/RPC defragmentation across SMB, TCP, and UDP transports with interface and opnum tracking.
+  </Card>
+  <Card title="DNS" icon="search">
+    DNS query and response inspection.
+  </Card>
+  <Card title="SSL / TLS" icon="lock">
+    TLS handshake parsing for certificate and version inspection; feeds AppID with SNI and certificate data.
+  </Card>
+  <Card title="SSH" icon="key">
+    SSH protocol inspection and anomaly detection.
+  </Card>
+  <Card title="SIP" icon="phone">
+    VoIP SIP message inspection for call setup and control traffic.
+  </Card>
+  <Card title="NetFlow" icon="bar-chart" href="/inspectors/protocol-inspectors">
+    NetFlow v5/v9 and IPFIX flow record processing.
+  </Card>
+  <Card title="Modbus" icon="cpu" href="/inspectors/protocol-inspectors">
+    SCADA Modbus TCP inspection on port 502 with function code and unit ID rule options.
+  </Card>
+  <Card title="DNP3" icon="zap" href="/inspectors/protocol-inspectors">
+    DNP3 inspection over TCP/UDP with function, indication, and object rule options.
+  </Card>
+  <Card title="IEC 60870-5-104" icon="radio" href="/inspectors/protocol-inspectors">
+    IEC 104 telecontrol protocol inspection on port 2404.
+  </Card>
+  <Card title="S7CommPlus" icon="settings" href="/inspectors/protocol-inspectors">
+    Siemens S7comm-Plus protocol inspection for Simatic S7 PLCs.
+  </Card>
+  <Card title="OPC UA" icon="network" href="/inspectors/protocol-inspectors">
+    OPC Unified Architecture message inspection for industrial automation.
+  </Card>
+  <Card title="MMS" icon="building" href="/inspectors/protocol-inspectors">
+    Manufacturing Message Specification (IEC 61850) inspection on port 102.
+  </Card>
+  <Card title="SOCKS" icon="shield">
+    SOCKS4/4a and SOCKS5 proxy protocol inspection with tunnel metadata extraction.
+  </Card>
+  <Card title="AppID" icon="tag" href="/inspectors/appid">
+    Application identification by subscribing to events from HTTP, SSL, SIP, and DCE/RPC inspectors.
+  </Card>
+  <Card title="Port Scan" icon="scan" href="/inspectors/protocol-inspectors">
+    Reconnaissance detection for TCP, UDP, IP, and ICMP scans and sweeps.
+  </Card>
+  <Card title="Back Orifice" icon="bug">
+    Detects the Back Orifice remote access trojan on UDP traffic.
+  </Card>
+</CardGroup>
+
+## Learning more about a module
+
+You can inspect any module's parameters, peg counts, and built-in rules from the command line:
+
+```bash
+snort --help-module http_inspect
+snort --help-module stream_tcp
+snort --list-builtin
+```

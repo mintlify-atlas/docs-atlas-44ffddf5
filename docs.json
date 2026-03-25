@@ -1,122 +1,98 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Snort 3",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#106faa",
+    "light": "#4c7ca4",
+    "dark": "#b9c7d1"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/4ad282a2-1d34-4a59-adf3-49bf8f2a8801.jpg",
+  "logo": {
+    "light": "https://media.brand.dev/4ad282a2-1d34-4a59-adf3-49bf8f2a8801.jpg",
+    "dark": "https://media.brand.dev/e56f21e0-0ad7-4d30-8879-2c53ba99565d.png"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/snort3/snort3"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/snort3/snort3"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "User Guide",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "building"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Configuration",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "configuration/overview",
+              "configuration/lua-config",
+              "configuration/rules",
+              "configuration/binder"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Inspectors & Detection",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "inspectors/overview",
+              "inspectors/http",
+              "inspectors/protocol-inspectors",
+              "inspectors/appid"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Running Snort",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "running/modes",
+              "running/output",
+              "running/performance"
+            ]
+          },
+          {
+            "group": "Migration from Snort 2",
+            "pages": [
+              "migration/overview",
+              "migration/snort2lua"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Developer Guide",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Plugin Framework",
             "pages": [
-              "api-reference/introduction"
+              "development/plugin-overview",
+              "development/inspectors",
+              "development/codecs",
+              "development/ips-options"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Reference",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "reference/command-line",
+              "reference/modules",
+              "reference/rule-options"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

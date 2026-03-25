@@ -1,80 +1,234 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Get Snort 3 installed and running in a few steps — from installing dependencies to analyzing your first pcap."
 ---
 
-## Get started in three steps
+This guide walks you from a clean machine to a running Snort 3 sensor. Follow each step in order.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install Dependencies">
+    Snort 3 requires the following packages. Install them using your system's package manager before building.
 
-### Step 1: Set up your local environment
+    **Required dependencies:**
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    | Dependency | Purpose |
+    |---|---|
+    | CMake | Build system |
+    | [DAQ](https://github.com/snort3/libdaq) | Packet I/O abstraction layer |
+    | [dnet](https://github.com/dugsong/libdnet.git) | Network utility functions |
+    | flex >= 2.6.0 | JavaScript syntax parser |
+    | g++ >= 7 (or any C++17 compiler) | Compilation |
+    | [hwloc](https://www.open-mpi.org/projects/hwloc/) | CPU affinity management |
+    | [LuaJIT](http://luajit.org) | Configuration and scripting |
+    | [OpenSSL](https://www.openssl.org/source/) | SHA/MD5 signatures, SSL detection |
+    | [pcap](http://www.tcpdump.org) | Packet capture and tcpdump-style logging |
+    | [PCRE2](http://www.pcre.org) | Regular expression pattern matching |
+    | pkgconfig | Locates build dependencies |
+    | [zlib](http://www.zlib.net) | Decompression (>= 1.2.8 recommended) |
 
-### Step 2: Deploy your changes
+    On Ubuntu/Debian:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash
+    sudo apt-get install -y \
+      build-essential cmake flex g++ \
+      libhwloc-dev libluajit-5.1-dev \
+      libssl-dev libpcap-dev libpcre2-dev \
+      pkg-config zlib1g-dev libdnet-dev
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    <Note>
+      DAQ must be built and installed from source. See [Building Snort 3](/building) for instructions on setting `PKG_CONFIG_PATH` when DAQ is installed to a non-system path.
+    </Note>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Install DAQ from source:
 
-### Step 3: Go live
+    ```bash
+    git clone https://github.com/snort3/libdaq.git
+    cd libdaq
+    ./bootstrap
+    ./configure --prefix=$my_path
+    make -j $(nproc) install
+    ```
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Clone the Repository">
+    Get the latest Snort 3 source from GitHub:
 
-## Next steps
+    ```bash
+    git clone https://github.com/snort3/snort3.git
+    cd snort3
+    ```
 
-Now that you have your docs running, explore these key features:
+    <Note>
+      Alternatively, download a source tarball from [snort.org](https://www.snort.org) and extract it:
+      ```bash
+      tar zxf snort-3.0.0-a3.tar.gz
+      cd snort-3.0.0*/
+      ```
+    </Note>
+  </Step>
 
-<CardGroup cols={2}>
+  <Step title="Build and Install">
+    Set your install prefix and build using the provided `configure_cmake.sh` script. This script automatically creates and populates a `build/` subdirectory.
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    ```bash
+    export my_path=/path/to/snorty
+    mkdir -p $my_path
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    ./configure_cmake.sh --prefix=$my_path
+    cd build
+    make -j $(nproc) install
+    ```
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    <Note>
+      If DAQ was installed to a custom path, export `PKG_CONFIG_PATH` before running `configure_cmake.sh`:
+      ```bash
+      export PKG_CONFIG_PATH=/libdaq/install/path/lib/pkgconfig:$PKG_CONFIG_PATH
+      ```
+    </Note>
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    If you are familiar with cmake, you can run `cmake` or `ccmake` directly instead of `configure_cmake.sh`. See [Building Snort 3](/building) for all available build methods and cmake options.
+  </Step>
 
-</CardGroup>
+  <Step title="Verify the Build">
+    Confirm Snort built and installed correctly by printing the version:
+
+    ```bash
+    $my_path/bin/snort -V
+    ```
+
+    You should see output similar to:
+
+    ```
+    Snort++ 3.0.0 (Build 250)
+    ```
+
+    You can also explore the available help:
+
+    ```bash
+    $my_path/bin/snort --help
+    $my_path/bin/snort --help-module suppress
+    $my_path/bin/snort --help-config | grep thread
+    ```
+  </Step>
+
+  <Step title="Run Your First Capture">
+    Read and decode packets from a pcap file — no configuration or rules required:
+
+    ```bash
+    $my_path/bin/snort -r a.pcap
+    ```
+
+    Snort decodes and counts every packet, then prints statistics at exit. Only non-zero counts are shown.
+
+    To see full packet details including TCP/UDP payloads:
+
+    ```bash
+    $my_path/bin/snort -L dump -d -e -q -r a.pcap
+    ```
+
+    To read from a live interface (replace `eth0` with your interface name):
+
+    ```bash
+    $my_path/bin/snort -i eth0 -L dump
+    ```
+
+    <Note>
+      Use `-n <count>` to limit the number of packets processed, or press `Ctrl-C` to stop a live capture.
+    </Note>
+
+    To capture 10 packets from a live interface to a pcap file for later analysis:
+
+    ```bash
+    $my_path/bin/snort -i eth0 -L pcap -n 10
+    ```
+  </Step>
+
+  <Step title="Run IDS Mode with Rules">
+    Load a configuration file and a rules file to enable intrusion detection.
+
+    First, verify your configuration loads cleanly:
+
+    ```bash
+    $my_path/bin/snort -c $my_path/etc/snort/snort.lua
+    $my_path/bin/snort -c $my_path/etc/snort/snort.lua -R $my_path/etc/snort/sample.rules
+    ```
+
+    Run IDS mode against a pcap with `cmg` alert output (header + hex payload):
+
+    ```bash
+    snort -c snort.lua -R rules.txt -r capture.pcap -A cmg
+    ```
+
+    Run against a full pcap directory with multiple packet threads:
+
+    ```bash
+    $my_path/bin/snort \
+      -c $my_path/etc/snort/snort.lua \
+      -R $my_path/etc/snort/sample.rules \
+      --pcap-filter \*.pcap --pcap-dir pcaps/ \
+      -A alert_fast --max-packet-threads 8
+    ```
+
+    Suppress a specific rule at runtime without editing the config:
+
+    ```bash
+    $my_path/bin/snort \
+      -c $my_path/etc/snort/snort.lua \
+      -R $my_path/etc/snort/sample.rules \
+      -r a.pcap -A alert_test -n 100000 \
+      --lua "suppress = { { gid = 1, sid = 2123 } }"
+    ```
+
+    <Note>
+      The `-A cmg` flag is equivalent to `-A fast -d -e` — it shows alert header details followed by the packet payload in hex and text. Other formats include `-A u2` (unified2 binary), `-A csv` (customizable CSV), and `-A alert_fast` (one-line summary).
+    </Note>
+
+    To see all available alert output types:
+
+    ```bash
+    $my_path/bin/snort --list-plugins | grep logger
+    ```
+  </Step>
+</Steps>
+
+## Configuration Basics
+
+Snort's configuration file is a Lua script. The default `snort.lua` shipped with Snort is a good starting point. A minimal working example looks like:
+
+```lua
+-- Set the networks you are protecting
+HOME_NET = 'any'
+EXTERNAL_NET = 'any'
+
+include 'snort_defaults.lua'
+
+-- Enable stream reassembly
+stream = { }
+stream_tcp = { }
+
+-- Enable HTTP inspection
+http_inspect = { }
+
+-- Autodetect protocols (no port binding needed)
+wizard = default_wizard
+
+-- Load detection rules
+ips =
+{
+    variables = default_variables
+}
+```
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Command line options override Lua configuration values. Use `--lua` to inject or override settings inline:
+  ```bash
+  snort -c snort.lua --lua 'ips.enable_builtin_rules = true' -r capture.pcap
+  ```
 </Note>
+
+## Next Steps
+
+- Review [Building Snort 3](/building) for advanced build options, Hyperscan integration, and platform-specific notes.
+- Run `snort --help-counts` to see all available peg count statistics.
+- Use `snort --help-module <name>` to explore any module's configuration parameters.

@@ -1,97 +1,108 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Snort 3 — Next-Generation IPS"
+description: "The open-source Network Intrusion Prevention System with multi-threaded packet processing, Lua configuration, and 200+ plugins."
+mode: "custom"
 ---
 
-## Setting up
+<div style={{backgroundColor: "#f0f0f0", minHeight: "100vh"}}>
 
-Get your documentation site up and running in minutes.
+{/* Hero Section */}
+<div style={{backgroundColor: "#106faa", color: "#ffffff", padding: "64px 32px", textAlign: "center"}}>
+  <div style={{maxWidth: "800px", margin: "0 auto"}}>
+    <h1 style={{fontFamily: "Arial, sans-serif", fontWeight: 700, fontSize: "2.5rem", marginBottom: "16px", color: "#ffffff"}}>
+      Snort 3
+    </h1>
+    <p style={{fontFamily: "Arial, sans-serif", fontSize: "1.25rem", marginBottom: "8px", color: "#e0eaf2"}}>
+      Next-Generation Network Intrusion Prevention System
+    </p>
+    <p style={{fontFamily: "Arial, sans-serif", fontSize: "1rem", marginBottom: "40px", color: "#b9c7d1", maxWidth: "600px", margin: "0 auto 40px"}}>
+      Multi-threaded, Lua-configurable, and extensible — Snort 3 delivers deep packet inspection at scale with over 200 built-in plugins.
+    </p>
+    <div style={{display: "flex", gap: "16px", justifyContent: "center", flexWrap: "wrap"}}>
+      <a href="/quickstart" style={{backgroundColor: "#ffffff", color: "#106faa", padding: "12px 28px", fontFamily: "Arial, sans-serif", fontWeight: 700, textDecoration: "none", borderRadius: "2px", fontSize: "14px"}}>
+        Get Started
+      </a>
+      <a href="/introduction" style={{backgroundColor: "transparent", color: "#ffffff", padding: "12px 28px", fontFamily: "Arial, sans-serif", fontWeight: 700, textDecoration: "none", border: "1px solid #ffffff", borderRadius: "2px", fontSize: "14px"}}>
+        Learn More
+      </a>
+    </div>
+  </div>
+</div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+{/* Features Section */}
+<div style={{maxWidth: "1100px", margin: "0 auto", padding: "64px 32px"}}>
 
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={3}>
+  <Card title="Multi-threaded Processing" icon="microchip">
+    Process packets across multiple threads simultaneously for high-throughput environments. Scale detection to match your network's demands.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Lua Configuration" icon="code">
+    Configure everything via a live Lua script — compute values, include files, and override settings at the command line without rewriting configs.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Plugin Framework" icon="plug">
+    200+ built-in plugins covering Codecs, Inspectors, IPS Options, Loggers, and more. Build your own and load them dynamically at runtime.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Deep Protocol Inspection" icon="magnifying-glass">
+    Inspect HTTP, HTTP/2, FTP, SMTP, DNS, TLS/SSL, DCE/RPC, Modbus, DNP3, and 15+ more protocols with dedicated service inspectors.
   </Card>
-</Columns>
+  <Card title="Hyperscan Acceleration" icon="bolt">
+    Leverage Intel Hyperscan for high-speed regular expression matching and fast pattern search across rule groups.
+  </Card>
+  <Card title="Inline IPS Mode" icon="shield">
+    Run inline with the afpacket DAQ to actively block threats in real time — not just detect and alert on them.
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+<div style={{marginTop: "48px"}}>
+  <h2 style={{fontFamily: "Arial, sans-serif", fontWeight: 700, color: "#000000", marginBottom: "24px"}}>Quick Example</h2>
 
-Everything you need to create world-class documentation.
+```bash
+# Build and install Snort 3
+./configure_cmake.sh --prefix=/opt/snort
+cd build && make -j $(nproc) install
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+# Run IDS mode on a pcap file
+snort -c /opt/snort/etc/snort/snort.lua \
+      -R /opt/snort/etc/snort/sample.rules \
+      -r capture.pcap -A cmg
 
-## Need inspiration?
+# Run inline on two interfaces
+snort -c snort.lua --daq afpacket -i "eth0:eth1" -A cmg
+```
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+</div>
+
+<div style={{marginTop: "48px"}}>
+  <h2 style={{fontFamily: "Arial, sans-serif", fontWeight: 700, color: "#000000", marginBottom: "24px"}}>Explore the Documentation</h2>
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install dependencies, build Snort, and run your first packet capture in minutes.
+  </Card>
+  <Card title="Configuration Guide" icon="sliders" href="/configuration/overview">
+    Learn how Lua configuration, modules, rules, and binding work together.
+  </Card>
+  <Card title="Protocol Inspectors" icon="network-wired" href="/inspectors/overview">
+    Explore the service inspectors that analyze application layer protocols.
+  </Card>
+  <Card title="Plugin Development" icon="wrench" href="/development/plugin-overview">
+    Extend Snort with custom Inspectors, Codecs, IPS Options, and Loggers.
+  </Card>
+  <Card title="Command Reference" icon="terminal" href="/reference/command-line">
+    Complete reference for all Snort command-line flags and options.
+  </Card>
+  <Card title="Migration from Snort 2" icon="arrow-right-arrow-left" href="/migration/overview">
+    Convert your Snort 2.x configurations and rules to Snort 3 format.
+  </Card>
+</CardGroup>
+</div>
+
+</div>
+
+{/* Footer strip */}
+<div style={{backgroundColor: "#106faa", color: "#e0eaf2", textAlign: "center", padding: "24px 32px", fontFamily: "Arial, sans-serif", fontSize: "12px"}}>
+  Snort 3 is open source. &nbsp;
+  <a href="https://github.com/snort3/snort3" style={{color: "#ffffff"}}>View on GitHub</a>
+</div>
+
+</div>

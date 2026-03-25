@@ -1,0 +1,202 @@
+---
+title: "Output and alerts"
+description: "Configure alert formats, output file paths, statistics at shutdown, and multi-thread output for Snort 3."
+---
+
+Snort produces several kinds of output: alert events, packet logs, and statistics. Use the `-A` option to choose an alert format, `-l` to set the log directory, and the perf_monitor module to capture runtime statistics.
+
+## Alert modes
+
+The `-A` flag selects the alert output format. You can use any logger plugin available in your build.
+
+<Tabs>
+  <Tab title="cmg">
+    `cmg` is equivalent to `-A fast -d -e`. It prints a one-line alert summary followed by packet headers and the payload in both hex and text.
+
+    ```bash
+    snort -c snort.lua -r a.pcap -A cmg
+    ```
+
+    This is the most informative text format and is recommended for interactive investigation.
+  </Tab>
+
+  <Tab title="fast">
+    Prints a single line per alert with timestamp, message, source/destination, and rule metadata.
+
+    ```bash
+    snort -c snort.lua -r a.pcap -A alert_fast
+    ```
+  </Tab>
+
+  <Tab title="full">
+    Prints full packet header details for each alert.
+
+    ```bash
+    snort -c snort.lua -r a.pcap -A alert_full
+    ```
+  </Tab>
+
+  <Tab title="unified2">
+    Writes events and triggering packets to a binary file. Compatible with post-processing tools such as Barnyard2 and similar.
+
+    ```bash
+    snort -c snort.lua -r a.pcap -A unified2
+    ```
+
+    `-A u2` is shorthand for `-A unified2`.
+
+    <Note>
+      Snort 3 does not provide raw packets for alerts on PDUs. You will get the actual buffer that triggered the alert instead.
+    </Note>
+  </Tab>
+
+  <Tab title="csv">
+    Outputs alert fields in comma-separated value format. Fully customizable.
+
+    Default CSV output:
+
+    ```bash
+    snort -c snort.lua -A csv
+    ```
+
+    The default fields are: `timestamp`, `pkt_num`, `proto`, `pkt_gen`, `dgm_len`, `dir`, `src_ap`, `dst_ap`, `rule`, `action`.
+
+    Customize fields and separator using `--lua`:
+
+    ```bash
+    snort -c snort.lua \
+        --lua "alert_csv = { fields = 'pkt_num gid sid rev', separator = '\t' }"
+    ```
+
+    Or set it in `snort.lua`:
+
+    ```lua
+    alert_csv =
+    {
+        fields = 'pkt_num gid sid rev',
+        separator = '\t'
+    }
+    ```
+  </Tab>
+
+  <Tab title="json">
+    Outputs alerts in JSON format.
+
+    ```bash
+    snort -c snort.lua -r a.pcap -A alert_json
+    ```
+  </Tab>
+
+  <Tab title="syslog">
+    Sends alerts to syslog.
+
+    ```bash
+    snort -c snort.lua -r a.pcap -A alert_syslog
+    ```
+  </Tab>
+</Tabs>
+
+To see all available alert and logger plugins in your build:
+
+```bash
+snort --list-plugins | grep logger
+```
+
+## Output file structure
+
+When running with multiple packet threads, Snort cannot use a single shared output file. Instead, it formats output paths automatically using this pattern:
+
+```
+<logdir>/[<run_prefix>][<id#>][<X>]<name>
+```
+
+| Component | Description |
+|-----------|-------------|
+| `logdir` | Set with `-l`. Defaults to `./` |
+| `run_prefix` | Set with `--run-prefix`. Omitted if not specified |
+| `id#` | Packet thread number. Omitted for single-thread runs unless `--id-zero` is set |
+| `X` | `/` if using `--id-subdir`, otherwise `_` when `id#` is present |
+| `name` | Based on the module writing the file |
+
+<Info>
+  All text-mode outputs (fast, csv, json, etc.) default to stdout. Only binary formats like unified2 write files by default.
+</Info>
+
+<Steps>
+  <Step title="Log to unified2 in the current directory">
+    ```bash
+    snort -c snort.lua -r a.pcap -A unified2
+    ```
+  </Step>
+
+  <Step title="Log with a custom prefix">
+    ```bash
+    snort -c snort.lua -r a.pcap -A unified2 --run-prefix take2
+    ```
+  </Step>
+
+  <Step title="Log to a specific directory">
+    ```bash
+    snort -c snort.lua -r a.pcap -A unified2 -l /tmp
+    ```
+  </Step>
+
+  <Step title="Run 4 threads with per-thread output files">
+    Each thread writes its own file, numbered 0–3:
+
+    ```bash
+    snort -c snort.lua --pcap-dir /path/to/pcap/dir \
+        --pcap-filter '*.pcap' -z 4 -A unified2
+    ```
+  </Step>
+
+  <Step title="Use subdirectories instead of prefixes">
+    ```bash
+    snort -c snort.lua --pcap-dir /path/to/pcap/dir \
+        --pcap-filter '*.pcap' -z 4 -A unified2 --id-subdir
+    ```
+
+    Subdirectories are created automatically.
+  </Step>
+</Steps>
+
+## Statistics at shutdown
+
+When Snort exits, it prints statistics to stdout. Zero-valued counts are suppressed to keep the output readable.
+
+<CardGroup cols={2}>
+  <Card title="Packet statistics" icon="network-wired">
+    Counts from the DAQ and decoders: packets received, UDP packets, TCP packets, and so on.
+  </Card>
+  <Card title="Module statistics" icon="puzzle-piece">
+    Each module reports peg counts — how many times it observed or performed something. Includes HTTP GET requests seen by `http_inspect`, TCP resets trimmed, and similar.
+  </Card>
+  <Card title="File statistics" icon="file">
+    Breakdown of file types, bytes processed, and file signatures identified.
+  </Card>
+  <Card title="Summary statistics" icon="chart-bar">
+    Total runtime, packets per second, and profiling data if the `profiler` module is configured.
+  </Card>
+</CardGroup>
+
+To see all available counts before running:
+
+```bash
+snort --help-counts
+```
+
+## Multi-thread output
+
+When you run with multiple packet threads (`-z N`), each thread writes to its own output file. With 4 threads and unified2 output, you get 4 separate `.u2` files.
+
+```bash
+# 4 threads → 4 unified2 files
+snort -c snort.lua --pcap-dir /path/to/pcap/dir \
+    --pcap-filter '*.pcap' -z 4 -A unified2
+```
+
+Output files will be named like `snort.log.0`, `snort.log.1`, `snort.log.2`, `snort.log.3` (or in subdirectories `0/`, `1/`, `2/`, `3/` with `--id-subdir`).
+
+<Warning>
+  There is no way to configure a full explicit path for output files when using multiple threads. Use `-l`, `--run-prefix`, and `--id-subdir` to control the path structure.
+</Warning>

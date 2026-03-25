@@ -1,0 +1,273 @@
+---
+title: "snort2lua: Configuration Converter"
+description: "Use snort2lua to automatically convert Snort 2.x configuration files and rules to Snort 3 Lua format."
+---
+
+`snort2lua` is a tool included with Snort 3 that converts Snort 2.x configuration files and rules into the Lua-based format that Snort 3 requires. It reads your existing `snort.conf` and any included files, then generates a `snort.lua` configuration and converted rule files.
+
+<Info>
+  `snort2lua` is built and installed automatically as part of the Snort 3 build. Its source is located in `tools/snort2lua/` within the Snort 3 source tree.
+</Info>
+
+## Basic usage
+
+The only required argument is a Snort 2 configuration file:
+
+```bash
+snort2lua -c snort.conf
+```
+
+This generates `snort.lua` in the current directory. If the input is a valid Snort 2 configuration, the output will always be a valid Snort 3 configuration—any conversion errors reflect Snort 3 features that are not yet supported or options that were deleted.
+
+### Output files
+
+Running `snort2lua` produces up to four types of output:
+
+| Output | Default name | Description |
+|---|---|---|
+| Lua config file | `snort.lua` | Main Snort 3 configuration in Lua syntax |
+| Rule file | `snort.lua` (inline) | Converted rules; use `-r` to write to a separate file |
+| Error file | `snort.rej` | Lines that could not be converted; only created if errors exist |
+| Console | stdout | Count of errors and the name of the error file |
+
+Every keyword from the Snort 2 configuration appears in the output. When an option has been renamed, a comment in the output file shows both the old and new names.
+
+Any line that was a comment in the Snort 2 config is placed in a comments section at the bottom of the output Lua file.
+
+## Command-line options
+
+```bash
+snort2lua [options]
+```
+
+| Flag | Description |
+|---|---|
+| `-c <file>` | **Required.** Snort 2 configuration file to convert. |
+| `-r <file>` | Write all converted rules to this file instead of the Lua output file. Useful when converting only rules. |
+| `-R` | Collect all rules from every included file into a single rule file. |
+| `-L` | Pull all Lua syntax from every `include` file into the main output file. |
+| `-q` | Quiet mode: produce a clean Snort 3 configuration. Omits errors, differences, and comments from the output. |
+| `-d` | Differences mode: output only the options that changed between Snort 2 and Snort 3. Does **not** produce a valid Snort 3 configuration. |
+
+### Output modes
+
+<Tabs>
+  <Tab title="Default mode">
+    Prints everything: new syntax, original comments, a record of what changed, and all conversion errors.
+
+    ```bash
+    snort2lua -c snort.conf
+    ```
+
+    Use this when doing an initial conversion and audit of your configuration.
+  </Tab>
+  <Tab title="Quiet mode">
+    Produces a clean Snort 3 configuration file. Errors, differences, and comments are omitted from the output file.
+
+    ```bash
+    snort2lua -c snort.conf -q
+    ```
+
+    Use this when you want a minimal, production-ready output without conversion annotations.
+  </Tab>
+  <Tab title="Differences mode">
+    Shows only the options that differ between Snort 2 and Snort 3. The output is **not** a valid Snort 3 configuration.
+
+    ```bash
+    snort2lua -c snort.conf -d
+    ```
+
+    Use this to audit what changed without generating a full configuration.
+  </Tab>
+</Tabs>
+
+## Converting a configuration file
+
+<Steps>
+  <Step title="Run snort2lua on your Snort 2 config">
+    ```bash
+    snort2lua -c snort.conf
+    ```
+
+    This generates `snort.lua` and, if there are conversion errors, `snort.rej`.
+  </Step>
+  <Step title="Review the error file">
+    ```bash
+    cat snort.rej
+    ```
+
+    Each entry in `snort.rej` is a line that could not be converted automatically. There are two categories:
+
+    - **Syntax errors**: The Snort 2 config has invalid syntax that Snort 2 itself could not parse.
+    - **Unsupported options**: The option exists in Snort 2 but is not supported in Snort 3. As Snort 3 adds support for more options, `snort2lua` will handle more of these automatically.
+  </Step>
+  <Step title="Validate the converted configuration">
+    ```bash
+    snort -c snort.lua
+    ```
+
+    Snort 3 will load the configuration, report all errors (not just the first), and exit. Fix any reported issues in `snort.lua` before proceeding.
+  </Step>
+  <Step title="Test with rules">
+    ```bash
+    snort -c snort.lua -R your.rules
+    ```
+
+    If you converted rules separately, load them explicitly. Snort will validate that the rule syntax is correct.
+  </Step>
+  <Step title="Run against a packet capture">
+    ```bash
+    snort -c snort.lua -R your.rules -r test.pcap -A alert_fast
+    ```
+
+    Verify that detection works as expected before deploying.
+  </Step>
+</Steps>
+
+## Converting a rule file
+
+To convert a standalone rules file without a full configuration:
+
+```bash
+snort2lua -c snort.rules -r updated.rules
+```
+
+The output `updated.rules` will always be a valid Snort 3 rule file. Any rule that contains unsupported options will be converted as best as possible and then **printed as a comment** in the output file—it will not be active.
+
+<Warning>
+  Rules with unsupported options are silently commented out in the output. Always review the converted rule file and search for commented-out rules that need manual correction.
+</Warning>
+
+### Rules file handling
+
+Files with a `.rules` suffix are treated as Talos 2.X rule files and converted line by line:
+
+- Lines starting with `alert` are converted as usual.
+- Lines starting with `# alert` are assumed to be commented-out rules. They are converted to Snort 3 format and remain as comments in the output.
+- All other comments are passed through without modification.
+
+## Multi-file configurations
+
+By default, `snort2lua` follows every `include` and `binding` keyword and processes the referenced files automatically.
+
+<Note>
+  In Snort 3, every included file must be either a Lua file or a rules file—a single file cannot contain both Lua syntax and rules. When `snort2lua` encounters an `include` file that has both, it creates two separate output files: one `.lua` and one `.rules`.
+</Note>
+
+When processing `binding` files:
+- Rules and configuration are automatically combined into the same output file.
+- The new filename is the original filename with a `.lua` extension appended.
+- There is no way to specify a different output filename for binding files.
+
+To pull all Lua content from included files into the main output file:
+
+```bash
+snort2lua -c snort.conf -L
+```
+
+To write all rules from all included files into a single rule file:
+
+```bash
+snort2lua -c snort.conf -R
+```
+
+<Warning>
+  If an included file cannot be found on disk, `snort2lua` still references it in the output. You will need to manually adjust or comment out the filename in `snort.lua`.
+</Warning>
+
+## What snort2lua converts automatically
+
+- Preprocessor names (e.g., `frag3` → `defrag`, `sfportscan` → `port_scan`)
+- Module parameter names (e.g., `client_flow_depth` → `request_depth`)
+- Rule metadata syntax (`metadata:service http;` → `service:http;`)
+- Content sub-option formatting (semicolon → comma separators)
+- Sticky buffer syntax (converts `http_*` content sub-options to standalone buffer selectors)
+- Detection method names (e.g., `ac-bnfa` → `ac_bnfa`)
+- Unified2 output references to `unified2`
+- CSV field names (e.g., `src` → `src_addr`, `dst` → `dst_addr`)
+- `event_filter` and `rate_filter` field names (`gen_id` → `gid`, `sig_id` → `sid`)
+- `threshold` IPS option → `event_filter`
+
+## What requires manual review
+
+Some conversions cannot be done automatically:
+
+<AccordionGroup>
+  <Accordion title="Variables may not be resolved correctly">
+    `snort2lua` does not always handle Snort 2 variables correctly. In some cases it substitutes the variable's value directly rather than preserving the variable reference.
+
+    For example, `include $RULE_PATH/example.rule` may become `include /etc/rules/example.rule` in the output instead of keeping the variable.
+
+    Review all `include` statements and variable references in the output file.
+  </Accordion>
+
+  <Accordion title="Custom rule actions (ruletypes)">
+    If a rule's action is a custom ruletype, the rule action is silently converted to the rule's base `type`. No warning or error is emitted. The custom ruletype's associated outputs are also silently discarded.
+
+    Search the output for rules that used custom actions in Snort 2 and configure the appropriate output plugins manually.
+  </Accordion>
+
+  <Accordion title="Replace rules">
+    If the original configuration contains a `replace` rule with an `alert` action, `snort2lua` keeps the action as `alert` rather than converting it to `rewrite`. In Snort 3, content replacement requires the `rewrite` action.
+
+    After conversion, search for rules that were `replace` rules in Snort 2 and update their action to `rewrite` manually.
+  </Accordion>
+
+  <Accordion title="Binding file names">
+    When `snort2lua` processes a `binding` configuration file, the output filename is always the original filename with `.lua` appended. There is no option to specify a different output filename.
+  </Accordion>
+
+  <Accordion title="Unsupported Snort 3 options">
+    Options that exist in Snort 2 but are not supported in Snort 3 produce entries in the `.rej` file. One example is `dcerpc2`. Review each rejection and determine whether it requires a workaround or can be removed.
+  </Accordion>
+
+  <Accordion title="Binding file error counts">
+    If the original configuration contains a binding that points to another file and that binding file has errors, `snort2lua` reports the rejection count for the binding file separately from the main file count. The two counts are not yet combined into one total.
+  </Accordion>
+</AccordionGroup>
+
+## Understanding the output file
+
+In default mode, `snort.lua` contains:
+
+- **Converted configuration** — Lua tables for each Snort module.
+- **Change annotations** — Comments showing old option names next to new names where options were renamed.
+- **Original comments** — All comment lines from the Snort 2 config, collected at the bottom.
+- **Conversion errors** — Any lines that could not be converted, noted inline.
+
+In quiet mode (`-q`), only the converted configuration is written—no annotations, comments, or error notes.
+
+## Tips for cleaning up converted configuration
+
+<CardGroup cols={2}>
+  <Card title="Review variable substitutions" icon="variable">
+    Search `snort.lua` for hardcoded paths and IP addresses that should be variables. Restore variable references where `snort2lua` inlined the value.
+  </Card>
+  <Card title="Check commented-out rules" icon="circle-slash">
+    Search converted rule files for `# alert` lines. Each one is a rule that could not be fully converted and needs manual correction.
+  </Card>
+  <Card title="Verify includes" icon="file-symlink">
+    Confirm all `include` paths in `snort.lua` are correct. If `snort2lua` could not find a file, the path is preserved but may be wrong.
+  </Card>
+  <Card title="Remove deleted options" icon="trash">
+    Options in `snort.rej` that map to deleted Snort 3 features can often simply be removed. Check `config_changes.txt` for the authoritative list.
+  </Card>
+</CardGroup>
+
+### Run Snort in test mode after every change
+
+```bash
+# Validate config only (no packet processing)
+snort -c snort.lua
+
+# Validate config and rules together
+snort -c snort.lua -R your.rules
+
+# Suppress a specific rule from the command line while testing
+snort -c snort.lua -R your.rules -r test.pcap \
+  --lua "suppress = { { gid = 1, sid = 2123 } }"
+```
+
+<Tip>
+  Snort 3 reports **all** configuration and rule errors before quitting, not just the first one. Run `snort -c snort.lua` after each round of edits to see the full error list at once.
+</Tip>

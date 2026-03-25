@@ -1,0 +1,111 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Snort 3",
+  "projectDescription": "Snort 3 is the next-generation open-source Network Intrusion Prevention System (IPS) featuring multi-threaded packet processing, a Lua-based configuration system, and an extensible plugin framework with over 200 built-in plugins.",
+  "theme": "aspen",
+  "primaryColor": "#106faa",
+  "lightColor": "#4c7ca4",
+  "darkColor": "#b9c7d1",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "User Guide",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "building"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/lua-config",
+              "configuration/rules",
+              "configuration/binder"
+            ]
+          },
+          {
+            "group": "Inspectors & Detection",
+            "pages": [
+              "inspectors/overview",
+              "inspectors/http",
+              "inspectors/protocol-inspectors",
+              "inspectors/appid"
+            ]
+          },
+          {
+            "group": "Running Snort",
+            "pages": [
+              "running/modes",
+              "running/output",
+              "running/performance"
+            ]
+          },
+          {
+            "group": "Migration from Snort 2",
+            "pages": [
+              "migration/overview",
+              "migration/snort2lua"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developer Guide",
+        "groups": [
+          {
+            "group": "Plugin Framework",
+            "pages": [
+              "development/plugin-overview",
+              "development/inspectors",
+              "development/codecs",
+              "development/ips-options"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/command-line",
+              "reference/modules",
+              "reference/rule-options"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-threaded packet processing for high-throughput inspection",
+    "Lua-based scriptable configuration",
+    "Plugin framework with 200+ built-in plugins",
+    "Service-aware portless detection with automatic service identification",
+    "Hyperscan-accelerated pattern matching",
+    "Deep packet inspection for 20+ protocols (HTTP, FTP, SMTP, DNS, TLS, etc.)",
+    "Inline IPS mode with active response and packet blocking",
+    "Event-driven pub/sub inspection architecture",
+    "snort2lua migration tool for Snort 2.x configurations"
+  ],
+  "publicApiSurface": [
+    "snort -c <config.lua>",
+    "snort -r <pcap>",
+    "snort -i <interface>",
+    "snort -A <alert-mode>",
+    "snort -R <rules-file>",
+    "snort --plugin-path <path>",
+    "snort --lua '<lua-snippet>'",
+    "snort --help-module <module>",
+    "snort --list-plugins",
+    "snort2lua -c <snort.conf>",
+    "Inspector plugin API (framework/inspector.h)",
+    "Codec plugin API (framework/codec.h)",
+    "IpsOption plugin API (framework/ips_option.h)",
+    "IpsAction plugin API (framework/ips_action.h)",
+    "Logger plugin API (framework/logger.h)",
+    "Module API (framework/module.h)",
+    "DataBus pub/sub API (framework/data_bus.h)"
+  ]
+}
